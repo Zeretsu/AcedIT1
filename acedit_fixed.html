@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcedIT - AI Meeting Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: #0a0a0a;
+        }
+
+        .cyber-glow {
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .cyber-border {
+            border: 1px solid #00ffff;
+            position: relative;
+        }
+
+            .cyber-border::before {
+                content: '';
+                position: absolute;
+                top: -2px;
+                left: -2px;
+                right: -2px;
+                bottom: -2px;
+                background: linear-gradient(45deg, #00ffff, #ffffff, #00ffff);
+                z-index: -1;
+                border-radius: inherit;
+                opacity: 0.3;
+            }
+
+        .cyber-text {
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        .glitch-text {
+            position: relative;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+            .glitch-text::before {
+                content: attr(data-text);
+                position: absolute;
+                top: 0;
+                left: 2px;
+                width: 100%;
+                color: #00ffff;
+                z-index: -1;
+                animation: glitch1 2s infinite;
+            }
+
+            .glitch-text::after {
+                content: attr(data-text);
+                position: absolute;
+                top: 0;
+                left: -2px;
+                width: 100%;
+                color: #ff00ff;
+                z-index: -2;
+                animation: glitch2 2s infinite;
+            }
+
+        @keyframes glitch1 {
+            0%, 100% {
+                clip: rect(0, 900px, 0, 0);
+            }
+
+            20% {
+                clip: rect(10px, 900px, 30px, 0);
+            }
+
+            40% {
+                clip: rect(20px, 900px, 50px, 0);
+            }
+
+            60% {
+                clip: rect(30px, 900px, 70px, 0);
+            }
+
+            80% {
+                clip: rect(40px, 900px, 90px, 0);
+            }
+        }
+
+        @keyframes glitch2 {
+            0%, 100% {
+                clip: rect(0, 900px, 0, 0);
+            }
+
+            25% {
+                clip: rect(15px, 900px, 35px, 0);
+            }
+
+            50% {
+                clip: rect(25px, 900px, 55px, 0);
+            }
+
+            75% {
+                clip: rect(35px, 900px, 75px, 0);
+            }
+        }
+
+        .scan-line {
+            position: relative;
+            overflow: hidden;
+        }
+
+            .scan-line::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.2), transparent);
+                animation: scan 3s infinite;
+            }
+
+        @keyframes scan {
+            0% {
+                left: -100%;
+            }
+
+            100% {
+                left: 100%;
+            }
+        }
+
+        .modal-backdrop {
+            backdrop-filter: blur(10px);
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        .cyber-button {
+            background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+            border: 1px solid #333;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+            .cyber-button:hover {
+                border-color: #00ffff;
+                box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+            }
+
+            .cyber-button::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+                transition: left 0.5s;
+            }
+
+            .cyber-button:hover::before {
+                left: 100%;
+            }
+
+        .terminal-bg {
+            background: radial-gradient(circle at 20% 80%, rgba(0, 255, 255, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255, 0, 255, 0.1) 0%, transparent 50%), #0a0a0a;
+        }
+
+        .matrix-bg {
+            background-image: linear-gradient(0deg, rgba(0, 255, 255, 0.03) 50%, transparent 50%), linear-gradient(90deg, rgba(0, 255, 255, 0.03) 50%, transparent 50%);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="terminal-bg matrix-bg text-white min-h-screen">
+    <div id="app">
+        <div class="flex items-center justify-center min-h-screen">
+            <div class="text-center">
+                <div class="w-16 h-16 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-4 cyber-glow"></div>
+                <h1 class="text-3xl font-bold text-white cyber-text">AcedIT</h1>
+                <p class="text-gray-400 font-mono">[ INITIALIZING AI SYSTEMS... ]</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        // Enhanced AI Service with better screen analysis
+        const aiService = {
+            transcriptionService: {
+                initializeRecognition: () => {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    if (!SpeechRecognition) return null;
+
+                    const recognition = new SpeechRecognition();
+                    recognition.continuous = true;
+                    recognition.interimResults = true;
+                    recognition.lang = 'en-US';
+                    recognition.maxAlternatives = 1;
+
+                    return recognition;
+                }
+            },
+            aiAnalysisService: {
+                analyzeConversation: async (buffer) => {
+                    await new Promise(resolve => setTimeout(resolve, 800));
+
+                    const text = buffer.map(b => b.text).join(' ').toLowerCase();
+                    const insights = [];
+                    const keyPoints = [];
+                    const suggestions = [];
+                    const topics = [];
+
+                    // Enhanced analysis patterns
+                    if (text.includes('budget') || text.includes('cost') || text.includes('money') || text.includes('price')) {
+                        insights.push('[ FINANCIAL_ANALYSIS ] Budget discussion detected - monetary considerations active');
+                        keyPoints.push('Financial planning and budget considerations discussed');
+                        suggestions.push('[ SUGGESTION ] Generate budget breakdown report');
+                        topics.push('FINANCE');
+                    }
+
+                    if (text.includes('timeline') || text.includes('deadline') || text.includes('schedule') || text.includes('date')) {
+                        insights.push('[ TEMPORAL_ANALYSIS ] Timeline discussion identified - scheduling protocols engaged');
+                        keyPoints.push('Project timeline and milestone scheduling reviewed');
+                        suggestions.push('[ SUGGESTION ] Create Gantt chart for project timeline');
+                        topics.push('SCHEDULING');
+                    }
+
+                    if (text.includes('team') || text.includes('collaborate') || text.includes('together') || text.includes('group')) {
+                        insights.push('[ SOCIAL_ANALYSIS ] Team collaboration detected - group dynamics analysis active');
+                        keyPoints.push('Team coordination and collaborative strategies outlined');
+                        suggestions.push('[ SUGGESTION ] Assign team roles and responsibilities');
+                        topics.push('TEAMWORK');
+                    }
+
+                    if (text.includes('decision') || text.includes('decide') || text.includes('choose') || text.includes('option')) {
+                        insights.push('[ DECISION_MATRIX ] Critical decision point identified - choice algorithms engaged');
+                        keyPoints.push('Strategic decisions made with multiple options evaluated');
+                        suggestions.push('[ SUGGESTION ] Document decision rationale and alternatives considered');
+                        topics.push('DECISION_MAKING');
+                    }
+
+                    if (text.includes('risk') || text.includes('problem') || text.includes('issue') || text.includes('challenge')) {
+                        insights.push('[ RISK_ASSESSMENT ] Threat vectors identified - mitigation protocols recommended');
+                        keyPoints.push('Risk factors and potential challenges identified and assessed');
+                        suggestions.push('[ SUGGESTION ] Implement risk mitigation strategy matrix');
+                        topics.push('RISK_MANAGEMENT');
+                    }
+
+                    if (text.includes('data') || text.includes('analysis') || text.includes('report') || text.includes('metrics')) {
+                        insights.push('[ DATA_ANALYSIS ] Information processing detected - analytics mode engaged');
+                        keyPoints.push('Data analysis and reporting requirements discussed');
+                        suggestions.push('[ SUGGESTION ] Set up automated data dashboard');
+                        topics.push('DATA_ANALYTICS');
+                    }
+
+                    if (text.includes('security') || text.includes('privacy') || text.includes('protection') || text.includes('safe')) {
+                        insights.push('[ SECURITY_PROTOCOL ] Security considerations detected - threat assessment active');
+                        keyPoints.push('Security and privacy measures evaluated');
+                        suggestions.push('[ SUGGESTION ] Conduct security audit checklist');
+                        topics.push('SECURITY');
+                    }
+
+                    // Default cyber-themed insight
+                    if (insights.length === 0) {
+                        insights.push('[ GENERAL_ANALYSIS ] Communication patterns analyzed - conversation matrix stable');
+                        keyPoints.push('General discussion points and communication flow documented');
+                    }
+
+                    return { insights, keyPoints, suggestions, topics };
+                }
+            }
+        };
+
+        // Enhanced Screen Analysis
+        const screenAnalysisUtils = {
+            analyzeScreenContent: async (imageData) => {
+                await new Promise(resolve => setTimeout(resolve, 1200));
+
+                // Simulate basic image analysis
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        ctx.drawImage(img, 0, 0);
+
+                        // Basic color analysis
+                        const imageDataArray = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        const data = imageDataArray.data;
+
+                        let brightness = 0;
+                        let colorVariance = 0;
+
+                        for (let i = 0; i < data.length; i += 4) {
+                            const r = data[i];
+                            const g = data[i + 1];
+                            const b = data[i + 2];
+                            brightness += (r + g + b) / 3;
+                            colorVariance += Math.abs(r - g) + Math.abs(g - b) + Math.abs(b - r);
+                        }
+
+                        brightness = brightness / (data.length / 4);
+                        colorVariance = colorVariance / (data.length / 4);
+
+                        const suggestions = [];
+
+                        if (brightness > 150) {
+                            suggestions.push('[ SCREEN_ANALYSIS ] High brightness content detected - likely presentation or document');
+                        } else if (brightness < 50) {
+                            suggestions.push('[ SCREEN_ANALYSIS ] Dark interface detected - possibly code editor or terminal');
+                        } else {
+                            suggestions.push('[ SCREEN_ANALYSIS ] Mixed content detected - application interface or web browser');
+                        }
+
+                        if (colorVariance > 100) {
+                            suggestions.push('[ VISUAL_ANALYSIS ] High color variance - multimedia or graphic content present');
+                        } else {
+                            suggestions.push('[ VISUAL_ANALYSIS ] Low color variance - text-heavy or minimalist interface');
+                        }
+
+                        // Add contextual suggestions
+                        const contextualSuggestions = [
+                            '[ AI_SUGGESTION ] Consider documenting visual elements for meeting notes',
+                            '[ AI_SUGGESTION ] Screen content may contain actionable items - review for task extraction',
+                            '[ AI_SUGGESTION ] Visual aid detected - summarize key points for transcript',
+                            '[ AI_SUGGESTION ] Interface elements suggest workflow discussion - capture process steps'
+                        ];
+
+                        suggestions.push(contextualSuggestions[Math.floor(Math.random() * contextualSuggestions.length)]);
+
+                        resolve({ suggestions });
+                    };
+                    img.src = imageData;
+                });
+            }
+        };
+
+        // Plan Manager Component with fixed z-index
+        const PlanManager = ({ onPlanChange }) => {
+            const [currentPlan, setCurrentPlan] = useState('free');
+            const [showModal, setShowModal] = useState(false);
+
+            const handlePlanChange = (plan) => {
+                setCurrentPlan(plan);
+                onPlanChange(plan);
+                setShowModal(false);
+            };
+
+            return (
+                <>
+                    <button
+                        onClick={() => setShowModal(true)}
+                        className="cyber-button px-4 py-2 rounded-lg text-sm transition-all font-mono hover:text-cyan-400"
+                    >
+                        {currentPlan === 'pro' ? '[ PRO_ACCESS ]' : '[ FREE_TIER ]'}
+                    </button>
+
+                    {showModal && (
+                        <div className="fixed inset-0 modal-backdrop flex items-center justify-center p-4" style={{zIndex: 9999}}>
+                            <div className="cyber-border bg-black rounded-xl max-w-3xl w-full p-8 cyber-glow">
+                                <div className="flex items-center justify-between mb-8">
+                                    <h2 className="text-3xl font-bold cyber-text font-mono glitch-text" data-text="ACCESS_LEVEL_SELECT">
+                                        ACCESS_LEVEL_SELECT
+                                    </h2>
+                                    <button
+                                        onClick={() => setShowModal(false)}
+                                        className="text-gray-400 hover:text-cyan-400 text-2xl font-mono transition-colors"
+                                    >
+                                        [X]
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    <div className={`cyber-border rounded-xl p-6 scan-line ${currentPlan === 'free' ? 'border-cyan-400 bg-cyan-900/20' : 'border-gray-600 bg-gray-900/20'}`}>
+                                        <h3 className="text-2xl font-bold mb-3 font-mono cyber-text">[ FREE_TIER ]</h3>
+                                        <p className="text-gray-400 mb-4 font-mono">Basic neural networks</p>
+                                        <div className="text-3xl font-bold mb-6 text-cyan-400 font-mono">$0.00/cycle</div>
+                                        <ul className="space-y-3 text-sm mb-8 font-mono">
+                                            <li className="flex items-center"><span className="text-green-400 mr-2">[✓]</span> Speech recognition protocols</li>
+                                            <li className="flex items-center"><span className="text-green-400 mr-2">[✓]</span> Basic AI analysis matrix</li>
+                                            <li className="flex items-center"><span className="text-green-400 mr-2">[✓]</span> Auto-documentation systems</li>
+                                            <li className="flex items-center"><span className="text-green-400 mr-2">[✓]</span> Visual monitoring active</li>
+                                        </ul>
+                                        <button
+                                            onClick={() => handlePlanChange('free')}
+                                            className={`w-full py-3 rounded-lg font-mono transition-all ${
+                                                currentPlan === 'free'
+                                                    ? 'bg-cyan-600 text-black font-bold cyber-glow'
+                                                    : 'cyber-button hover:border-cyan-400'
+                                            }`}
+                                        >
+                                            {currentPlan === 'free' ? '[ ACTIVE_TIER ]' : '[ SELECT_FREE ]'}
+                                        </button>
+                                    </div>
+
+                                    <div className={`cyber-border rounded-xl p-6 scan-line ${currentPlan === 'pro' ? 'border-cyan-400 bg-cyan-900/20' : 'border-gray-600 bg-gray-900/20'}`}>
+                                        <h3 className="text-2xl font-bold mb-3 font-mono cyber-text">[ PRO_ACCESS ]</h3>
+                                        <p className="text-gray-400 mb-4 font-mono">Advanced neural networks</p>
+                                        <div className="text-3xl font-bold mb-6 text-cyan-400 font-mono">$19.00/cycle</div>
+                                        <ul className="space-y-3 text-sm mb-8 font-mono">
+                                            <li className="flex items-center"><span className="text-green-400 mr-2">[✓]</span> Enhanced speech matrices</li>
+                                            <li className="flex items-center"><span className="text-green-400 mr-2">[✓]</span> Advanced AI neural cores</li>
+                                            <li className="flex items-center"><span className="text-green-400 mr-2">[✓]</span> Smart entity identification</li>
+                                            <li className="flex items-center"><span className="text-green-400 mr-2">[✓]</span> Deep visual analysis AI</li>
+                                        </ul>
+                                        <button
+                                            onClick={() => handlePlanChange('pro')}
+                                            className={`w-full py-3 rounded-lg font-mono transition-all ${
+                                                currentPlan === 'pro'
+                                                    ? 'bg-cyan-600 text-black font-bold cyber-glow'
+                                                    : 'cyber-button hover:border-cyan-400'
+                                            }`}
+                                        >
+                                            {currentPlan === 'pro' ? '[ ACTIVE_TIER ]' : '[ UPGRADE_PRO ]'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </>
+            );
+        };
+
+        // Main App Component
+        function AcedITApp() {
+            const [isListening, setIsListening] = useState(false);
+            const [isScreenMonitoring, setIsScreenMonitoring] = useState(false);
+            const [transcript, setTranscript] = useState('');
+            const [aiInsights, setAiInsights] = useState([]);
+            const [meetingNotes, setMeetingNotes] = useState('');
+            const [currentSpeaker, setCurrentSpeaker] = useState('');
+            const [meetingDuration, setMeetingDuration] = useState(0);
+            const [participants, setParticipants] = useState(['USER_01']);
+            const [aiSuggestions, setAiSuggestions] = useState([]);
+            const [connectionStatus, setConnectionStatus] = useState('OFFLINE');
+            const [error, setError] = useState('');
+            const [permissions, setPermissions] = useState({
+                microphone: false,
+                screen: false
+            });
+            const [contextData, setContextData] = useState({
+                meetingType: 'SECURE_CONFERENCE',
+                agenda: 'CLASSIFIED',
+                keyTopics: []
+            });
+            const [currentPlan, setCurrentPlan] = useState('free');
+            const [isAiLoading, setIsAiLoading] = useState(false);
+
+            const meetingStartTime = useRef(null);
+            const recognition = useRef(null);
+            const screenStream = useRef(null);
+            const canvas = useRef(null);
+            const speakerIdentification = useRef(new Map());
+            const analysisBuffer = useRef([]);
+            const screenAnalysisInterval = useRef(null);
+
+            // Enhanced speech recognition initialization
+            useEffect(() => {
+                const initializeRecognition = async () => {
+                    try {
+                        recognition.current = aiService.transcriptionService.initializeRecognition();
+
+                        if (recognition.current) {
+                            recognition.current.onstart = () => {
+                                setConnectionStatus('ONLINE');
+                                setError('');
+                                if (!meetingStartTime.current) {
+                                    meetingStartTime.current = Date.now();
+                                }
+                            };
+
+                            recognition.current.onresult = (event) => {
+                                let finalTranscript = '';
+
+                                for (let i = event.resultIndex; i < event.results.length; i++) {
+                                    const transcriptText = event.results[i][0].transcript;
+                                    if (event.results[i].isFinal) {
+                                        finalTranscript += transcriptText;
+                                    }
+                                }
+
+                                if (finalTranscript.trim()) {
+                                    const timestamp = new Date().toLocaleTimeString('en-US', { hour12: false });
+                                    const speaker = identifySpeaker(finalTranscript);
+                                    const formattedText = `\n[${timestamp}] ${speaker}: ${finalTranscript}`;
+
+                                    setTranscript(prev => prev + formattedText);
+                                    setCurrentSpeaker(speaker);
+
+                                    analysisBuffer.current.push({
+                                        text: finalTranscript,
+                                        speaker: speaker,
+                                        timestamp: timestamp
+                                    });
+
+                                    if (analysisBuffer.current.length >= 2) {
+                                        processWithAI(analysisBuffer.current.slice(-5));
+                                    }
+
+                                    setParticipants(prev => {
+                                        if (!prev.includes(speaker)) {
+                                            return [...prev, speaker];
+                                        }
+                                        return prev;
+                                    });
+                                }
+                            };
+
+                            recognition.current.onerror = (event) => {
+                                console.error('Speech recognition error:', event.error);
+                                let errorMsg = 'SPEECH_RECOGNITION_ERROR: ';
+                                switch(event.error) {
+                                    case 'network':
+                                        errorMsg += 'Network connectivity issues detected';
+                                        break;
+                                    case 'not-allowed':
+                                        errorMsg += 'Microphone access denied - check permissions';
+                                        break;
+                                    case 'no-speech':
+                                        errorMsg += 'No speech detected - check microphone';
+                                        break;
+                                    default:
+                                        errorMsg += event.error;
+                                }
+                                setError(errorMsg);
+                                setConnectionStatus('ERROR');
+                            };
+
+                            recognition.current.onend = () => {
+                                if (isListening) {
+                                    setTimeout(() => {
+                                        if (recognition.current && isListening) {
+                                            try {
+                                                recognition.current.start();
+                                            } catch (e) {
+                                                console.error('Failed to restart recognition:', e);
+                                                setError('SPEECH_SYSTEM_RESTART_FAILED');
+                                            }
+                                        }
+                                    }, 500);
+                                } else {
+                                    setConnectionStatus('OFFLINE');
+                                    setCurrentSpeaker('');
+                                }
+                            };
+                        } else {
+                            setError('SPEECH_RECOGNITION_UNAVAILABLE: Browser not supported. Use Chrome/Edge.');
+                        }
+                    } catch (error) {
+                        console.error('Failed to initialize speech recognition:', error);
+                        setError(`INITIALIZATION_FAILED: ${error.message}`);
+                    }
+                };
+
+                initializeRecognition();
+
+                return () => {
+                    if (recognition.current) {
+                        recognition.current.stop();
+                    }
+                    if (screenStream.current) {
+                        screenStream.current.getTracks().forEach(track => track.stop());
+                    }
+                    if (screenAnalysisInterval.current) {
+                        clearInterval(screenAnalysisInterval.current);
+                    }
+                };
+            }, [isListening]);
+
+            // Timer effect
+            useEffect(() => {
+                let interval;
+                if (meetingStartTime.current && isListening) {
+                    interval = setInterval(() => {
+                        setMeetingDuration(Math.floor((Date.now() - meetingStartTime.current) / 1000));
+                    }, 1000);
+                }
+                return () => {
+                    if (interval) clearInterval(interval);
+                };
+            }, [isListening]);
+
+            // Check permissions
+            useEffect(() => {
+                const checkPermissions = async () => {
+                    try {
+                        await navigator.mediaDevices.getUserMedia({ audio: true });
+                        setPermissions(prev => ({ ...prev, microphone: true }));
+                    } catch (err) {
+                        console.warn('Microphone permission check failed:', err);
+                    }
+                };
+                checkPermissions();
+            }, []);
+
+            const handlePlanChange = (plan) => {
+                setCurrentPlan(plan);
+            };
+
+            const identifySpeaker = (text) => {
+                const patterns = {
+                    'ENTITY_01': ['i think', 'let me', 'actually', 'personally', 'i believe'],
+                    'ENTITY_02': ['right', 'exactly', 'absolutely', 'definitely', 'correct'],
+                    'ENTITY_03': ['well', 'however', 'although', 'but', 'nonetheless']
+                };
+
+                let bestMatch = 'ENTITY_01';
+                let maxScore = 0;
+
+                Object.entries(patterns).forEach(([speaker, speakerPatterns]) => {
+                    let score = 0;
+                    speakerPatterns.forEach(pattern => {
+                        if (text.toLowerCase().includes(pattern)) {
+                            score += 1;
+                        }
+                    });
+                    if (score > maxScore) {
+                        maxScore = score;
+                        bestMatch = speaker;
+                    }
+                });
+
+                return currentPlan === 'pro' ? `${bestMatch}_PRO` : bestMatch;
+            };
+
+            const processWithAI = async (conversationBuffer) => {
+                setIsAiLoading(true);
+                try {
+                    const analysisResults = await aiService.aiAnalysisService.analyzeConversation(conversationBuffer);
+
+                    if (analysisResults.insights.length > 0) {
+                        const newInsight = {
+                            id: Date.now() + Math.random(),
+                            text: analysisResults.insights[0],
+                            timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
+                            confidence: Math.random() * 0.3 + 0.7,
+                            source: currentPlan === 'pro' ? 'NEURAL_CORE_ADVANCED' : 'AI_MATRIX_BASIC'
+                        };
+                        setAiInsights(prev => [...prev.slice(-4), newInsight]);
+                    }
+
+                    if (analysisResults.keyPoints.length > 0) {
+                        const newNote = analysisResults.keyPoints[0];
+                        setMeetingNotes(prev => prev + (prev ? '\n► ' : '► ') + newNote);
+                    }
+
+                    if (analysisResults.suggestions.length > 0) {
+                        setAiSuggestions(prev => [...prev.slice(-2), analysisResults.suggestions[0]]);
+                    }
+
+                    if (analysisResults.topics.length > 0) {
+                        setContextData(prev => ({
+                            ...prev,
+                            keyTopics: [...new Set([...prev.keyTopics, ...analysisResults.topics])]
+                        }));
+                    }
+
+                } catch (error) {
+                    console.error('AI processing error:', error);
+                } finally {
+                    setIsAiLoading(false);
+                }
+            };
+
+            const startScreenMonitoring = async () => {
+                try {
+                    screenStream.current = await navigator.mediaDevices.getDisplayMedia({
+                        video: { width: 1920, height: 1080 },
+                        audio: false
+                    });
+
+                    if (!canvas.current) {
+                        canvas.current = document.createElement('canvas');
+                    }
+
+                    const video = document.createElement('video');
+                    video.srcObject = screenStream.current;
+                    video.play();
+
+                    video.onloadedmetadata = () => {
+                        canvas.current.width = video.videoWidth;
+                        canvas.current.height = video.videoHeight;
+
+                        screenAnalysisInterval.current = setInterval(() => {
+                            if (!isScreenMonitoring) {
+                                clearInterval(screenAnalysisInterval.current);
+                                return;
+                            }
+
+                            const ctx = canvas.current.getContext('2d');
+                            ctx.drawImage(video, 0, 0);
+
+                            const imageData = canvas.current.toDataURL('image/jpeg', 0.8);
+                            analyzeScreenContent(imageData);
+                        }, 6000);
+                    };
+
+                    screenStream.current.getVideoTracks()[0].onended = () => {
+                        setIsScreenMonitoring(false);
+                        setAiSuggestions(prev => prev.filter(s => !s.includes('SCREEN_ANALYSIS')));
+                        if (screenAnalysisInterval.current) {
+                            clearInterval(screenAnalysisInterval.current);
+                        }
